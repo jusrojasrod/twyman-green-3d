@@ -1,0 +1,1633 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twyman-Green 3D</title>
+<style>[hidden]{display:none!important}body{margin:0}</style>
+</head>
+<body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen instrument app. The 3D bench fills the left; a control panel on the
+   right holds the mode's content; on phones the panel stacks under the view. Deliberately
+   single dark look (a lab bench under dim light), so no light-theme variant. */
+:root {
+  color-scheme: dark;
+  --ground: #0c1116;      /* anodised black, slightly blue */
+  --panel: #121920;
+  --raise: #19222b;
+  --line: #26323d;
+  --fg: #dde5ea;
+  --muted: #8c9ba6;
+  --laser: #7dff4a;       /* 543.5 nm */
+  --ref: #69c3ff;         /* reference arm */
+  --med: #ffa26b;         /* measurement arm */
+  --c-medido: #5fd39a;
+  --c-doc: #69c3ff;
+  --c-nominal: #c6a8ff;
+  --c-aprox: #f0b94e;
+  --c-ilus: #8c9ba6;
+  --focus: #b8ff94;
+  --f-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --s-1: 11px; --s0: 13px; --s1: 15px; --s2: 19px; --s3: 24px;
+  --r: 6px;
+}
+html, body { height: 100%; }
+body { background: var(--ground); color: var(--fg); font-family: var(--f-body); font-size: var(--s0); line-height: 1.45; overflow: hidden; }
+* { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+#app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+.bar { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: flex; flex-direction: column; min-width: 0; }
+.brand h1 { margin: 0; font-family: var(--f-display); font-stretch: 80%; font-weight: 650; font-size: var(--s2); letter-spacing: 0.01em; line-height: 1.1; }
+.brand h1 .nm { color: var(--laser); font-family: var(--f-mono); font-size: var(--s-1); font-weight: 500; letter-spacing: 0.04em; margin-left: 8px; vertical-align: 2px; }
+.brand p { margin: 0; color: var(--muted); font-size: var(--s-1); letter-spacing: 0.04em; text-transform: uppercase; }
+.tabs { display: flex; gap: 2px; background: var(--ground); border: 1px solid var(--line); border-radius: var(--r); padding: 2px; flex-wrap: wrap; }
+.tabs button { border: 0; background: transparent; padding: 6px 12px; border-radius: 4px; cursor: pointer; color: var(--muted); font-weight: 500; }
+.tabs button[aria-selected="true"] { background: var(--raise); color: var(--fg); box-shadow: inset 0 -2px 0 var(--laser); }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+.tool { border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 5px 10px; cursor: pointer; color: var(--muted); font-size: var(--s-1); letter-spacing: 0.03em; }
+.tool[aria-pressed="true"] { color: var(--fg); border-color: var(--muted); background: var(--raise); }
+.tool:hover { color: var(--fg); }
+
+main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+#vista { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+#vista canvas { display: block; }
+#etiquetas { position: absolute; inset: 0; pointer-events: none; }
+.lbl { font-family: var(--f-mono); font-size: 11px; color: var(--fg); background: rgba(12,17,22,0.78); border: 1px solid var(--line); padding: 1px 5px; border-radius: 3px; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.lbl.sel { border-color: var(--laser); color: var(--laser); }
+.badges { position: absolute; top: 10px; left: max(12px, env(safe-area-inset-left, 0px)); display: flex; gap: 6px; flex-wrap: wrap; pointer-events: none; }
+.badge { font-family: var(--f-mono); font-size: var(--s-1); padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); background: rgba(12,17,22,0.8); color: var(--muted); }
+.badge.aprox { color: var(--c-aprox); border-color: color-mix(in srgb, var(--c-aprox) 45%, transparent); }
+.leyenda { background: rgba(12,17,22,0.8); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; position: absolute; bottom: 10px; left: max(12px, env(safe-area-inset-left, 0px)); display: flex; gap: 12px; font-size: var(--s-1); color: var(--fg); pointer-events: none; flex-wrap: wrap; }
+.leyenda i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.credito { position: absolute; bottom: 10px; right: max(12px, env(safe-area-inset-right, 0px)); margin: 0; font-size: var(--s-1); color: var(--muted); background: rgba(12,17,22,0.8); padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); pointer-events: none; text-align: right; }
+#cargando { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--f-mono); background: var(--ground); text-align: center; padding: 24px; }
+
+#panel { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; min-height: 0; }
+.sec { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+.sec h2 { margin: 0; font-family: var(--f-display); font-stretch: 85%; font-weight: 600; font-size: var(--s1); letter-spacing: 0.01em; text-wrap: balance; }
+.sec h3 { margin: 0; font-size: var(--s-1); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: var(--s-1); }
+p { margin: 0; }
+
+/* component card */
+.ficha-id { font-family: var(--f-mono); color: var(--laser); font-size: var(--s1); }
+.ficha dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.ficha dt { color: var(--muted); font-size: var(--s-1); padding-top: 1px; }
+.ficha dd { margin: 0; font-family: var(--f-mono); font-size: 12px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.chip { display: inline-block; font-family: var(--f-mono); font-size: 10.5px; letter-spacing: 0.02em; padding: 0 6px; border-radius: 99px; border: 1px solid currentColor; line-height: 17px; white-space: nowrap; }
+.k-medido { color: var(--c-medido); } .k-leido-de-documento, .k-documento { color: var(--c-doc); }
+.k-nominal, .k-calculo { color: var(--c-nominal); } .k-aproximado { color: var(--c-aprox); } .k-ilustrativo { color: var(--c-ilus); }
+.aviso { font-size: var(--s-1); color: var(--c-aprox); }
+
+.lista { display: grid; gap: 12px; }
+.lista ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.lista li button { width: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; background: transparent; border: 0; border-radius: 4px; padding: 5px 6px; cursor: pointer; }
+.lista li button:hover { background: var(--raise); }
+.lista li button[aria-current="true"] { background: var(--raise); box-shadow: inset 2px 0 0 var(--laser); }
+.lista .id { font-family: var(--f-mono); color: var(--fg); }
+.lista .nm { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+
+/* tour */
+.player { display: flex; gap: 6px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--raise); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.btn.prim { border-color: color-mix(in srgb, var(--laser) 55%, transparent); color: var(--laser); }
+#tlinea { flex: 1; accent-color: var(--laser); min-width: 0; }
+.etapas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: e; }
+.etapas li button { width: 100%; text-align: left; display: grid; grid-template-columns: 26px minmax(0,1fr); gap: 6px; background: transparent; border: 0; padding: 6px; border-radius: 4px; cursor: pointer; }
+.etapas li button::before { counter-increment: e; content: counter(e); font-family: var(--f-mono); color: var(--muted); }
+.etapas li button[aria-current="true"] { background: var(--raise); }
+.etapas li button[aria-current="true"]::before { color: var(--laser); }
+.etapas b { font-weight: 600; display: block; }
+.etapas span { color: var(--muted); font-size: 12px; }
+
+/* interferogram */
+.pantalla { position: relative; background: #000; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.pantalla canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; aspect-ratio: 306 / 256; }
+.pantalla .badge { position: absolute; top: 6px; left: 6px; }
+.pantalla .esc { position: absolute; bottom: 6px; right: 8px; font-family: var(--f-mono); font-size: 10.5px; color: #d0d7dc; text-shadow: 0 0 3px #000; }
+.lect { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.lect div { background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; min-width: 0; }
+.lect dt { font-size: 10.5px; color: var(--muted); letter-spacing: 0.02em; }
+.lect dd { margin: 0; font-family: var(--f-mono); font-size: var(--s1); font-variant-numeric: tabular-nums; }
+.lect dd.warn { color: var(--c-aprox); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips button { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+.chips button:hover, .chips button[aria-pressed="true"] { border-color: var(--laser); color: var(--laser); }
+.ctl { display: grid; gap: 3px; }
+.ctl .row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.ctl .row span:last-child { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ctl input[type="range"] { width: 100%; accent-color: var(--laser); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { flex: 1; border: 0; background: transparent; padding: 5px 8px; cursor: pointer; font-size: 12px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--raise); color: var(--fg); }
+.check { display: flex; gap: 8px; align-items: center; font-size: 12px; cursor: pointer; }
+.check input { accent-color: var(--laser); }
+.plot { width: 100%; height: 150px; display: block; background: var(--ground); border: 1px solid var(--line); border-radius: 4px; }
+.tira { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.tira figure { margin: 0; display: grid; gap: 2px; }
+.tira canvas { width: 100%; aspect-ratio: 306 / 256; height: auto; display: block; border: 1px solid var(--line); border-radius: 3px; image-rendering: pixelated; }
+.tira figcaption { font-family: var(--f-mono); font-size: 10px; color: var(--muted); text-align: center; }
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.par figure { margin: 0; display: grid; gap: 4px; }
+.par canvas { width: 100%; aspect-ratio: 306 / 256; height: auto; display: block; border: 1px solid var(--line); border-radius: 3px; }
+.par figcaption { font-size: 11px; color: var(--muted); }
+.formula { font-family: var(--f-mono); font-size: 12px; color: var(--fg); background: var(--ground); border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; overflow-x: auto; white-space: nowrap; }
+.link { background: none; border: 0; padding: 0; color: var(--ref); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; justify-self: start; }
+
+#fuentes { position: absolute; inset: 0; background: rgba(6,9,12,0.72); display: grid; place-items: center; padding: 16px; z-index: 5; }
+#fuentes .caja { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); max-width: 620px; width: 100%; max-height: 90%; overflow-y: auto; padding: 16px; display: grid; gap: 10px; }
+#fuentes table { border-collapse: collapse; width: 100%; font-size: 12px; }
+#fuentes td { border-top: 1px solid var(--line); padding: 6px 6px 6px 0; vertical-align: top; }
+#fuentes td:first-child { font-family: var(--f-mono); white-space: nowrap; }
+.tabla { overflow-x: auto; }
+
+@media (max-width: 860px) {
+  body { overflow: auto; }
+  #app { height: auto; min-height: 100%; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  #vista { height: 58vh; min-height: 320px; }
+  #panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .tools { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand">
+      <h1><span data-t="titulo">Twyman-Green</span><span class="nm">λ 543,5 nm</span></h1>
+      <p data-t="subtitulo">Banco de calibración de bloques patrón</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Modo">
+      <button role="tab" id="tab-montaje" data-modo="montaje" aria-selected="true">Montaje</button>
+      <button role="tab" id="tab-haz" data-modo="haz" aria-selected="false">Recorrido del haz</button>
+      <button role="tab" id="tab-franjas" data-modo="franjas" aria-selected="false">Interferograma</button>
+      <button role="tab" id="tab-barrido" data-modo="barrido" aria-selected="false">Barrido de fase</button>
+    </nav>
+    <div class="tools">
+      <button class="tool" id="t-etiquetas" aria-pressed="true" data-t="etiquetas">Etiquetas</button>
+      <button class="tool" id="t-explosion" aria-pressed="false" data-t="explosion">Separar</button>
+      <button class="tool" id="t-rayosx" aria-pressed="false" data-t="rayosx">Rayos X</button>
+      <button class="tool" id="t-movimiento" aria-pressed="true" data-t="movimiento">Movimiento</button>
+      <button class="tool" id="t-reiniciar" data-t="reiniciar">Vista inicial</button>
+      <button class="tool" id="t-idioma" data-t="idioma">EN</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="vista" aria-label="Modelo 3D">
+      <div id="etiquetas"></div>
+      <div class="badges"><span class="badge aprox" data-t="escala">Escala real · posiciones aproximadas (±50 mm)</span><span class="badge" id="b-exag" hidden data-t="exagerado"></span></div>
+      <div class="leyenda" id="leyenda" hidden><span><i style="background: var(--ref)"></i><span data-t="brazoRef">Brazo de referencia</span></span><span><i style="background: var(--med)"></i><span data-t="brazoMed">Brazo de medida</span></span></div>
+      <p class="credito">Made by Juan Sebastián Rojas Rodríguez · <span data-t="cadThorlabs">Modelos CAD de piezas comerciales: Thorlabs</span></p>
+      <div id="cargando" data-t="cargando">Cargando el modelo 3D…</div>
+      <div id="fuentes" hidden role="dialog" aria-modal="true" aria-labelledby="fuentes-h">
+        <div class="caja">
+          <h2 id="fuentes-h" data-t="fuentes">Origen de los valores</h2>
+          <div class="tabla"><table id="fuentes-t"></table></div>
+          <button class="btn" id="fuentes-x" data-t="cerrar">Cerrar</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="panel">
+      <!-- set-up -->
+      <div data-panel="montaje">
+        <section class="sec ficha" id="ficha" aria-live="polite"></section>
+        <section class="sec lista" id="lista"></section>
+      </div>
+
+      <!-- beam tour -->
+      <div data-panel="haz" hidden>
+        <section class="sec">
+          <div class="player">
+            <button class="btn" id="h-ant" aria-label="Anterior">◀</button>
+            <button class="btn prim" id="h-play">Reproducir</button>
+            <button class="btn" id="h-sig" aria-label="Siguiente">▶</button>
+            <input type="range" id="tlinea" min="0" max="7" step="1" value="0" aria-label="Etapa">
+          </div>
+          <h2 id="h-titulo"></h2>
+          <p id="h-texto"></p>
+        </section>
+        <section class="sec"><ol class="etapas" id="etapas"></ol></section>
+      </div>
+
+      <!-- interferogram -->
+      <div data-panel="franjas" hidden>
+        <section class="sec">
+          <div class="pantalla"><canvas id="img" width="306" height="256"></canvas><span class="badge" data-t="sim">Simulación</span><span class="esc">42,6 × 35,7 mm</span></div>
+          <p class="small muted" data-t="modeloSimple"></p>
+          <dl class="lect" id="lect"></dl>
+        </section>
+        <section class="sec">
+          <h3 data-t="presets">Casos</h3>
+          <div class="chips" id="presets"></div>
+        </section>
+        <section class="sec">
+          <h3 data-t="perfil">Perfil de intensidad por columna</h3>
+          <canvas class="plot" id="perfil"></canvas>
+        </section>
+        <section class="sec" id="params">
+          <h3 data-t="parametros">Parámetros</h3>
+        </section>
+        <section class="sec"><button class="link" data-abre-fuentes data-t="fuentes">Origen de los valores</button></section>
+      </div>
+
+      <!-- phase stepping -->
+      <div data-panel="barrido" hidden>
+        <section class="sec">
+          <h3 data-t="b.algoritmo">Algoritmo</h3>
+          <div class="seg" id="b-alg">
+            <button data-alg="5" aria-pressed="true" data-t="b.cinco">5 pasos</button>
+            <button data-alg="4" aria-pressed="false" data-t="b.cuatro">4 pasos</button>
+          </div>
+          <div class="formula" id="b-formula"></div>
+          <div class="ctl">
+            <label class="row" for="b-error"><span data-t="b.error">Error de escala del paso</span><span id="b-error-v"></span></label>
+            <input type="range" id="b-error" min="-20" max="20" step="1" value="0">
+          </div>
+          <div class="tira" id="b-tira"></div>
+        </section>
+        <section class="sec">
+          <div class="par">
+            <figure><canvas id="b-fase" width="306" height="256"></canvas><figcaption data-t="b.mapa">Fase envuelta recuperada</figcaption></figure>
+            <figure><canvas id="b-err" width="306" height="256"></canvas><figcaption data-t="b.errorMapa">Error de fase</figcaption></figure>
+          </div>
+          <dl class="lect" id="b-lect"></dl>
+        </section>
+        <section class="sec">
+          <h3 data-t="b.pixel">Intensidad de un píxel en cada paso</h3>
+          <canvas class="plot" id="b-pix"></canvas>
+          <p class="small muted" data-t="b.nota"></p>
+          <button class="link" data-abre-fuentes data-t="fuentes">Origen de los valores</button>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+// ---- textos.js
+// Interface text in Spanish and English, the role of each component and the beam tour.
+// Plain declarations: build_web.py inlines this file into the page module.
+
+const UI = {
+  es: {
+    titulo: "Twyman-Green",
+    subtitulo: "Banco de calibración de bloques patrón",
+    modos: { montaje: "Montaje", haz: "Recorrido del haz", franjas: "Interferograma", barrido: "Barrido de fase" },
+    etiquetas: "Etiquetas", explosion: "Separar", rayosx: "Rayos X", movimiento: "Movimiento",
+    reiniciar: "Vista inicial", idioma: "EN",
+    escala: "Escala real · posiciones aproximadas (±50 mm)",
+    selecciona: "Toque una pieza del modelo o elija una de la lista.",
+    grupos: { fuente: "Fuente y fibra", expansor: "Expansor", interf: "Interferómetro", salida: "Salida a la cámara", perif: "Periféricos" },
+    ficha: { pieza: "Pieza", montura: "Montura", inventario: "Inventario", centro: "Centro óptico (mm)", camino: "Camino óptico desde el colimador", fuente: "De dónde sale la posición", confianza: "Confianza" },
+    conf: { medido: "medido", "leido-de-documento": "de documento", nominal: "nominal", aproximado: "aproximado" },
+    sustituto: "Modelo sustituto: la pieza real está por confirmar.",
+    reproducir: "Reproducir", pausa: "Pausa", anterior: "Anterior", siguiente: "Siguiente",
+    etapa: "Etapa",
+    sim: "Simulación", modeloSimple: "Modelo de dos haces; aberraciones y ruido son ilustrativos.",
+    presets: "Casos", parametros: "Parámetros", lecturas: "Lecturas",
+    p: {
+      lambda: "Láser", verde: "Verde 543,5 nm", rojo: "Rojo 632,99 nm",
+      tiltX: "Inclinación de M1 en torno a x", tiltY: "Inclinación de M1 en torno a y",
+      piston: "Tensión del piezo de la platina", bloque: "Bloque adherido",
+      desv: "Desviación del bloque respecto a 10,5 mm", cuna: "Cuña bloque–platina",
+      astig: "Astigmatismo", ratio: "Relación de intensidades medida/referencia",
+      expo: "Exposición", camTilt: "Cámara inclinada (saca las franjas parásitas)",
+      beta: "Giro del eje de M1 respecto a las filas",
+      ruido: "Ruido del sensor",
+    },
+    r: { franjas: "Franjas en el campo", periodo: "Período", fraccion: "Fracción F = frac(2L/λ)", saturados: "Píxeles saturados", visib: "Visibilidad", desplaz: "Desplazamiento del espejo" },
+    perfil: "Perfil de intensidad por columna", perfilBloque: "bloque", perfilPlatina: "platina",
+    filas: "fila (px)", cuentas: "cuentas",
+    pre: { nulo: "Campo nulo", horizontales: "Franjas horizontales", densidad: "Densidad recomendada", equis: "Patrón en X", saturada: "Exposición alta", parasitas: "Cámara sin inclinar" },
+    b: {
+      algoritmo: "Algoritmo", cinco: "5 pasos (Schwider–Hariharan)", cuatro: "4 pasos",
+      error: "Error de escala del paso", paso: "Paso nominal", tension: "Tensión por paso",
+      pixel: "Intensidad de un píxel en cada paso", mapa: "Fase envuelta recuperada", errorMapa: "Error de fase",
+      rms: "Error RMS de la superficie", cuadro: "Cuadro", fraccionRec: "Fracción recuperada",
+      formula5: "φ = atan2(2(I₂ − I₄), 2I₃ − I₁ − I₅)", formula4: "φ = atan2(I₄ − I₂, I₁ − I₃)",
+      nota: "El controlador MDT693B no tiene lazo cerrado: un mismo voltaje no da exactamente π/2. El algoritmo de 5 pasos cancela a primer orden un error de escala del paso.",
+    },
+    fuentes: "Origen de los valores", cerrar: "Cerrar",
+    cargando: "Cargando el modelo 3D…", errorCarga: "No se pudo cargar el modelo 3D. Abra la página desde un servidor web (python -m http.server) y no como archivo local.",
+    exagerado: "Inclinación y pistón de M1 exagerados en 3D para que se vean.",
+    brazoRef: "Brazo de referencia", brazoMed: "Brazo de medida", kiosco: "Modo exhibición",
+    cadThorlabs: "Modelos CAD de piezas comerciales: Thorlabs",
+  },
+  en: {
+    titulo: "Twyman-Green",
+    subtitulo: "Gauge-block calibration bench",
+    modos: { montaje: "Set-up", haz: "Beam path", franjas: "Interferogram", barrido: "Phase stepping" },
+    etiquetas: "Labels", explosion: "Spread", rayosx: "X-ray", movimiento: "Motion",
+    reiniciar: "Reset view", idioma: "ES",
+    escala: "True scale · approximate positions (±50 mm)",
+    selecciona: "Tap a part of the model or pick one from the list.",
+    grupos: { fuente: "Source and fibre", expansor: "Beam expander", interf: "Interferometer", salida: "Output to the camera", perif: "Peripherals" },
+    ficha: { pieza: "Part", montura: "Mount", inventario: "Inventory", centro: "Optical centre (mm)", camino: "Optical path from the collimator", fuente: "Where the position comes from", confianza: "Confidence" },
+    conf: { medido: "measured", "leido-de-documento": "from document", nominal: "nominal", aproximado: "approximate" },
+    sustituto: "Stand-in model: the actual part is yet to be confirmed.",
+    reproducir: "Play", pausa: "Pause", anterior: "Previous", siguiente: "Next",
+    etapa: "Stage",
+    sim: "Simulation", modeloSimple: "Two-beam model; aberrations and noise are illustrative.",
+    presets: "Cases", parametros: "Parameters", lecturas: "Readings",
+    p: {
+      lambda: "Laser", verde: "Green 543.5 nm", rojo: "Red 632.99 nm",
+      tiltX: "M1 tilt about x", tiltY: "M1 tilt about y",
+      piston: "Flexure-stage piezo voltage", bloque: "Wrung gauge block",
+      desv: "Block deviation from 10.5 mm", cuna: "Block–platen wedge",
+      astig: "Astigmatism", ratio: "Measurement/reference intensity ratio",
+      expo: "Exposure", camTilt: "Tilted camera (removes the parasitic fringes)",
+      beta: "M1 tilt axis vs sensor rows",
+      ruido: "Sensor noise",
+    },
+    r: { franjas: "Fringes in the field", periodo: "Period", fraccion: "Fraction F = frac(2L/λ)", saturados: "Saturated pixels", visib: "Visibility", desplaz: "Mirror displacement" },
+    perfil: "Intensity profile along a column", perfilBloque: "block", perfilPlatina: "platen",
+    filas: "row (px)", cuentas: "counts",
+    pre: { nulo: "Null field", horizontales: "Horizontal fringes", densidad: "Recommended density", equis: "X pattern", saturada: "High exposure", parasitas: "Camera not tilted" },
+    b: {
+      algoritmo: "Algorithm", cinco: "5 steps (Schwider–Hariharan)", cuatro: "4 steps",
+      error: "Step scale error", paso: "Nominal step", tension: "Voltage per step",
+      pixel: "Intensity of one pixel at each step", mapa: "Recovered wrapped phase", errorMapa: "Phase error",
+      rms: "RMS surface error", cuadro: "Frame", fraccionRec: "Recovered fraction",
+      formula5: "φ = atan2(2(I₂ − I₄), 2I₃ − I₁ − I₅)", formula4: "φ = atan2(I₄ − I₂, I₁ − I₃)",
+      nota: "The MDT693B controller is open loop: the same voltage does not give exactly π/2. The 5-step algorithm cancels a linear step-scale error to first order.",
+    },
+    fuentes: "Where the values come from", cerrar: "Close",
+    cargando: "Loading the 3D model…", errorCarga: "The 3D model could not be loaded. Open the page from a web server (python -m http.server), not as a local file.",
+    exagerado: "M1 tilt and piston are exaggerated in 3D so they can be seen.",
+    brazoRef: "Reference arm", brazoMed: "Measurement arm", kiosco: "Exhibit mode",
+    cadThorlabs: "CAD models of commercial parts: Thorlabs",
+  },
+};
+
+// Group of each component in the side list.
+const GRUPO = {
+  LASER: "fuente", A: "fuente", FIBRA: "fuente", C: "fuente",
+  L1: "expansor", L2: "expansor", I1: "expansor", L3: "expansor",
+  D: "interf", F1: "interf", M1: "interf", M3: "interf", P: "interf", B: "interf",
+  L4: "salida", M2: "salida", I2: "salida", L5: "salida", F2: "salida", CAM: "salida",
+  PZT: "perif",
+};
+
+// Parts drawn with a stand-in model (marked * on the drawings).
+const SUSTITUTOS = { I1: "ID25", I2: "ID25", D: "KM200PM/M", M3: "KCB2EC/M" };
+
+// What each component does, in a sentence or two.
+const FUNCION = {
+  LASER: {
+    es: "Láser de He-Ne verde de 543,5 nm con estabilidad pasiva. Es la fuente con que se desarrolla el montaje; la fuente metrológica prevista es un He-Ne rojo estabilizado.",
+    en: "Green 543.5 nm He-Ne laser with passive stability. The set-up is being developed with it; the intended metrological source is a stabilised red He-Ne.",
+  },
+  A: {
+    es: "Lente asférica que enfoca el haz del láser en el núcleo de la fibra monomodo.",
+    en: "Aspheric lens that focuses the laser beam into the core of the single-mode fibre.",
+  },
+  FIBRA: {
+    es: "Fibra monomodo de 2 m. Solo deja pasar un modo, así que entrega un frente de onda limpio y desacopla el láser del banco.",
+    en: "2 m single-mode fibre. It carries a single mode, so it delivers a clean wavefront and decouples the laser from the bench.",
+  },
+  C: {
+    es: "Colimador de salida de la fibra. Entrega un haz de unos 2 mm de diámetro.",
+    en: "Fibre output collimator. It delivers a beam about 2 mm across.",
+  },
+  L1: {
+    es: "Primera lente del relevo (f = 40 mm).",
+    en: "First relay lens (f = 40 mm).",
+  },
+  L2: {
+    es: "Segunda lente del relevo (f = 40 mm). Lleva el haz a un foco en el iris I1.",
+    en: "Second relay lens (f = 40 mm). It brings the beam to a focus at iris I1.",
+  },
+  I1: {
+    es: "Iris en el foco del expansor. Recorta la luz difusa antes de la lente colimadora.",
+    en: "Iris at the expander focus. It cuts stray light before the collimating lens.",
+  },
+  L3: {
+    es: "Lente colimadora (f = 1000 mm), a una focal del foco. Agranda el haz unas 25 veces, hasta unos 50 mm, y deja el frente de onda plano.",
+    en: "Collimating lens (f = 1000 mm), one focal length from the focus. It enlarges the beam about 25 times, to about 50 mm, with a flat wavefront.",
+  },
+  D: {
+    es: "Cubo divisor no polarizante de 50 mm. Parte el haz en los dos brazos y vuelve a juntarlos. Está girado 1–2° para que sus reflejos no lleguen a la cámara.",
+    en: "50 mm non-polarising beam-splitter cube. It splits the beam into the two arms and recombines them. It is turned 1–2° so its reflections miss the camera.",
+  },
+  F1: {
+    es: "Filtro de densidad neutra 0,2 en el brazo de referencia. Iguala la intensidad de los dos brazos para dar buen contraste.",
+    en: "Neutral-density filter 0.2 in the reference arm. It balances the two arms for good contrast.",
+  },
+  M1: {
+    es: "Espejo de referencia. La montura Polaris con piezos lo inclina para fijar cuántas franjas hay y su orientación; la platina flexural lo traslada para el barrido de fase.",
+    en: "Reference mirror. The piezo Polaris mount tilts it to set the number and direction of the fringes; the flexure stage translates it for phase stepping.",
+  },
+  M3: {
+    es: "Espejo elíptico a 45°. Dobla el haz del brazo de medida hacia abajo, sobre la platina y el bloque.",
+    en: "Elliptical mirror at 45°. It folds the measurement-arm beam down onto the platen and the block.",
+  },
+  P: {
+    es: "Platina de referencia, horizontal, sobre una platina de inclinación. El bloque se adhiere a ella y su cara sirve de plano de comparación.",
+    en: "Reference platen, horizontal, on a tilt stage. The block is wrung onto it and its face is the comparison plane.",
+  },
+  B: {
+    es: "Bloque patrón de 10,5 mm adherido a la platina. La diferencia de altura entre su cara y la platina desplaza las franjas una fracción F.",
+    en: "10.5 mm gauge block wrung onto the platen. The height step between its face and the platen shifts the fringes by a fraction F.",
+  },
+  L4: {
+    es: "Lente de salida (f = 500 mm). Con L5 forma un reductor de 5 veces que lleva el haz de 50 mm al tamaño del sensor.",
+    en: "Output lens (f = 500 mm). With L5 it forms a 5× reducer that brings the 50 mm beam down to the sensor size.",
+  },
+  M2: {
+    es: "Espejo plano que pliega la salida hacia la cámara para que quepa en la mesa.",
+    en: "Flat mirror that folds the output towards the camera so it fits on the table.",
+  },
+  I2: {
+    es: "Iris en el foco común de L4 y L5. Bloquea los reflejos parásitos que no van por el eje.",
+    en: "Iris at the common focus of L4 and L5. It blocks stray reflections that are off axis.",
+  },
+  L5: {
+    es: "Doblete acromático (f = 100 mm). Vuelve a colimar el haz, ya de unos 10 mm, hacia la cámara.",
+    en: "Achromatic doublet (f = 100 mm). It re-collimates the beam, now about 10 mm, towards the camera.",
+  },
+  F2: {
+    es: "Filtro de densidad neutra 0,4 delante de la cámara, para no saturar el sensor.",
+    en: "Neutral-density filter 0.4 in front of the camera, to keep the sensor out of saturation.",
+  },
+  CAM: {
+    es: "Cámara CMOS monocroma de 2448 × 2048 píxeles y 12 bits, sin objetivo. Va inclinada a propósito para sacar del patrón las franjas de la cavidad entre el sensor y su ventana.",
+    en: "Monochrome 2448 × 2048-pixel, 12-bit CMOS camera with no lens. It is tilted on purpose to push the fringes of the sensor–window cavity out of the pattern.",
+  },
+  PZT: {
+    es: "Controlador de tres canales de los piezos: dos inclinan M1 (Polaris) y uno mueve la platina flexural. Es de lazo abierto.",
+    en: "Three-channel piezo controller: two channels tilt M1 (Polaris) and one drives the flexure stage. It is open loop.",
+  },
+};
+
+// Beam tour: each stage highlights some components and beam segments (by index in datos.haz).
+const ETAPAS = [
+  { ids: ["LASER", "A"], tramos: [0],
+    es: ["Fuente", "El láser verde sale hacia el acoplador, que lo enfoca en la fibra."],
+    en: ["Source", "The green beam leaves the laser towards the coupler, which focuses it into the fibre."] },
+  { ids: ["FIBRA", "C"], tramos: [],
+    es: ["Fibra monomodo", "La fibra filtra el modo y entrega un haz de unos 2 mm en el colimador C."],
+    en: ["Single-mode fibre", "The fibre filters the mode and delivers a beam about 2 mm across at collimator C."] },
+  { ids: ["L1", "L2", "I1", "L3"], tramos: [1, 2, 3, 4],
+    es: ["Expansor", "El relevo enfoca el haz en el iris I1; la lente de 1000 mm lo colima a unos 50 mm."],
+    en: ["Beam expander", "The relay focuses the beam at iris I1; the 1000 mm lens collimates it to about 50 mm."] },
+  { ids: ["D"], tramos: [5],
+    es: ["División", "El cubo parte el haz: una mitad va a la referencia M1 y la otra sigue hacia M3."],
+    en: ["Splitting", "The cube splits the beam: one half goes to reference M1, the other carries on to M3."] },
+  { ids: ["F1", "M1"], tramos: [6], brazo: "ref",
+    es: ["Brazo de referencia", "El haz pasa por el filtro F1, se refleja en M1 y vuelve al cubo. La inclinación de M1 fija las franjas."],
+    en: ["Reference arm", "The beam passes filter F1, reflects off M1 and returns to the cube. The tilt of M1 sets the fringes."] },
+  { ids: ["M3", "P", "B"], tramos: [7, 8], brazo: "med",
+    es: ["Brazo de medida", "M3 dobla el haz hacia abajo. Una parte se refleja en la cara del bloque y otra en la platina."],
+    en: ["Measurement arm", "M3 folds the beam down. Part of it reflects off the block face and part off the platen."] },
+  { ids: ["L4", "M2", "I2", "L5", "F2"], tramos: [9, 10, 11, 12],
+    es: ["Recombinación y salida", "Los dos brazos se juntan en el cubo. L4 y L5 reducen el haz 5 veces; M2 lo pliega e I2 corta los reflejos."],
+    en: ["Recombination and output", "Both arms meet again in the cube. L4 and L5 reduce the beam 5 times; M2 folds it and I2 cuts reflections."] },
+  { ids: ["CAM"], tramos: [13],
+    es: ["Cámara", "El sensor recibe el interferograma: franjas de la platina y del bloque, desplazadas una fracción F."],
+    en: ["Camera", "The sensor records the interferogram: fringes on the platen and on the block, shifted by a fraction F."] },
+];
+
+// Where each simulation value comes from. kind: medido | documento | nominal | calculo | ilustrativo
+const FUENTES = [
+  { v: "λ = 543,5 nm", kind: "documento", es: "Manual del láser Newport N-LGP-193", en: "Newport N-LGP-193 laser manual" },
+  { v: "λ = 632,990 585 nm", kind: "medido", es: "Renishaw XL-80, valor medido en el CENAM", en: "Renishaw XL-80, value measured at CENAM" },
+  { v: "2448 × 2048 px, 12 bits", kind: "documento", es: "Hoja de datos Thorlabs CS505MU", en: "Thorlabs CS505MU datasheet" },
+  { v: "17,41 µm/px", kind: "medido", es: "Escala en el objeto, medida con el ancho del bloque de 2 mm", en: "Object-side scale, measured with the width of the 2 mm block" },
+  { v: "Haz Ø 50 mm (1/e²)", kind: "nominal", es: "Expansor ×25 sobre el haz de ~2 mm de la fibra", en: "×25 expander on the ~2 mm fibre beam" },
+  { v: "Cara 8,85 × 34,75 mm", kind: "medido", es: "Bloque de 10,5 mm, pie de rey, 2026-11-09", en: "10.5 mm block, calliper, 2026-11-09" },
+  { v: "β ≈ −0,9°", kind: "medido", es: "Giro de las franjas respecto a las filas, campaña de 2026-10", en: "Fringe rotation against the rows, October 2026 campaign" },
+  { v: "Cuña −0,5 %", kind: "medido", es: "Diferencia de período bloque–platina, bloque de 10,5 mm, campaña de 2026-10", en: "Block–platen period difference, 10.5 mm block, October 2026 campaign" },
+  { v: "267 nm/V", kind: "documento", es: "Platina NFL5DP20/M: 20 µm con 75 V (hoja de datos Thorlabs)", en: "NFL5DP20/M stage: 20 µm at 75 V (Thorlabs datasheet)" },
+  { v: "π/2 = λ/8 de recorrido", kind: "calculo", es: "Doble paso: mover el espejo d cambia el camino 2d", en: "Double pass: moving the mirror by d changes the path by 2d" },
+  { v: "Astigmatismo, ruido, franjas parásitas", kind: "ilustrativo", es: "Valores para ilustrar el efecto, no medidos", en: "Values to show the effect, not measured" },
+  { v: "Posiciones del montaje", kind: "nominal", es: "Croquis, fotos y focales; casi todas aproximadas (±50 mm)", en: "Sketch, photos and focal lengths; most approximate (±50 mm)" },
+];
+const KIND_LABEL = {
+  es: { medido: "medido", documento: "documento", nominal: "nominal", calculo: "cálculo", ilustrativo: "ilustrativo" },
+  en: { medido: "measured", documento: "document", nominal: "nominal", calculo: "calculation", ilustrativo: "illustrative" },
+};
+
+// ---- fisica.js
+// Two-beam interferogram model of the set-up, as seen by the camera.
+// Plain declarations: build_web.py inlines this file into the page module.
+//
+// I = I_env · (I_r + I_m + 2·√(I_r·I_m)·cos Δφ), Δφ = (4π/λ)·h for a height h (double pass).
+// The block adds the step phase 2π·F with F = frac(2L/λ); the reference mirror adds the tilt
+// carrier and the piston. Values and their sources are listed in FUENTES (textos.js).
+
+const PHYS = {
+  LAMBDA_NM: { verde: 543.5, rojo: 632.990585 },
+  SENSOR_PX: [2448, 2048],
+  PX_MM: 0.01741,               // object-side size of one pixel
+  W: 306, H: 256,               // simulated image (sensor binned 8 × 8)
+  BEAM_W_MM: 25,                // 1/e² radius of the 50 mm beam
+  BLOCK_MM: [8.85, 34.75],      // measured face of the 10.5 mm block (width × length)
+  L_NOM_MM: 10.5,
+  PIEZO_NM_PER_V: 20000 / 75,   // NFL5DP20/M: 20 µm travel at 75 V
+  FULL: 4095,                   // 12-bit full scale
+  SAT: 4000,                    // counts treated as saturated
+};
+PHYS.BIN = PHYS.SENSOR_PX[0] / PHYS.W;
+PHYS.FOV_MM = [PHYS.SENSOR_PX[0] * PHYS.PX_MM, PHYS.SENSOR_PX[1] * PHYS.PX_MM];
+
+const DEFAULTS = {
+  lambda: "verde", tiltX: 160, tiltY: 0, beta: -0.9, piston: 0,
+  bloque: true, desv: 0, cuna: -0.5, astig: 0, ratio: 0.8, expo: 0.8,
+  camTilt: true, ruido: 1,
+};
+
+const PRESETS = {
+  nulo: { tiltX: 0, tiltY: 0, astig: 0, bloque: false, expo: 0.8, camTilt: true },
+  horizontales: { tiltX: 160, tiltY: 0, astig: 0, bloque: true, expo: 0.8, camTilt: true },
+  densidad: { tiltX: 460, tiltY: 0, astig: 0, bloque: true, expo: 0.8, camTilt: true },
+  equis: { tiltX: 0, tiltY: 0, astig: 2.5, bloque: true, expo: 0.8, camTilt: true },
+  saturada: { tiltX: 160, tiltY: 0, astig: 0, bloque: true, expo: 1.45, camTilt: true },
+  parasitas: { tiltX: 160, tiltY: 0, astig: 0, bloque: true, expo: 0.8, camTilt: false },
+};
+
+function lambdaNm(p) { return PHYS.LAMBDA_NM[p.lambda] || PHYS.LAMBDA_NM.verde; }
+
+function fraccion(p) {
+  const order = 2 * (PHYS.L_NOM_MM * 1e6 + p.desv) / lambdaNm(p);
+  return order - Math.floor(order);
+}
+
+// Small deterministic noise source (xorshift), so frames do not flicker between redraws.
+function makeRng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+
+// Phase maps that do not depend on the piston. Returns per-pixel arrays.
+function escena(p) {
+  const { W, H, FOV_MM } = PHYS;
+  const n = W * H;
+  const lam = lambdaNm(p) * 1e-6;                 // mm
+  const k = 4 * Math.PI / lam;                     // rad per mm of mirror height
+  const b = p.beta * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b);
+  const tx = p.tiltX * 1e-6, ty = p.tiltY * 1e-6;
+  const F = fraccion(p);
+  const R = FOV_MM[0] / 2;
+  const phi = new Float32Array(n), env = new Float32Array(n), block = new Uint8Array(n);
+  const [bw, bh] = PHYS.BLOCK_MM;
+  const tilt = (x, y) => k * (tx * (-x * sb + y * cb) + ty * (x * cb + y * sb));
+  const t0 = tilt(0, 0);
+  let i = 0;
+  for (let r = 0; r < H; r++) {
+    const y = ((H - 1) / 2 - r) * PHYS.BIN * PHYS.PX_MM;
+    for (let c = 0; c < W; c++, i++) {
+      const x = (c - (W - 1) / 2) * PHYS.BIN * PHYS.PX_MM;
+      const t = tilt(x, y);
+      let ph = t + 2 * Math.PI * p.astig * (x * x - y * y) / (R * R);
+      if (p.bloque && Math.abs(x) <= bw / 2 && Math.abs(y) <= bh / 2) {
+        block[i] = 1;
+        ph -= 2 * Math.PI * F + (p.cuna / 100) * (t - t0);
+      }
+      phi[i] = ph;
+      env[i] = Math.exp(-2 * (x * x + y * y) / (PHYS.BEAM_W_MM * PHYS.BEAM_W_MM));
+    }
+  }
+  return { phi, env, block, F, k };
+}
+
+function pistonPhase(p, sc) {
+  return sc.k * p.piston * PHYS.PIEZO_NM_PER_V * 1e-6;
+}
+
+// One camera frame (12-bit counts) with an extra phase `delta` added by the piston.
+function cuadro(p, sc, delta = 0, seed = 7) {
+  const { W, H, FULL } = PHYS;
+  const n = W * H;
+  const out = new Float32Array(n);
+  const r = p.ratio, norm = (1 + Math.sqrt(r)) ** 2, amp = 2 * Math.sqrt(r);
+  const rng = makeRng(seed);
+  const sigma = p.ruido * 0.01 * FULL;
+  const d0 = pistonPhase(p, sc) + delta;
+  let i = 0;
+  for (let row = 0; row < H; row++) {
+    for (let c = 0; c < W; c++, i++) {
+      let I = sc.env[i] * (1 + r + amp * Math.cos(sc.phi[i] + d0)) / norm;
+      if (!p.camTilt) {
+        // ghost from the sensor-window cavity: weak, coarse straight fringes (illustrative)
+        I *= 1 + 0.22 * Math.cos(0.19 * c + 0.07 * row + 0.6);
+      }
+      let v = p.expo * FULL * I;
+      if (sigma > 0) v += sigma * (rng() + rng() + rng() - 1.5) * 1.41;
+      out[i] = v < 0 ? 0 : v > FULL ? FULL : v;
+    }
+  }
+  return out;
+}
+
+function lecturas(p, sc, img) {
+  const { W, H, FOV_MM, PX_MM, BIN } = PHYS;
+  const lam = lambdaNm(p) * 1e-6;
+  const g = (4 * Math.PI / lam) * Math.hypot(p.tiltX, p.tiltY) * 1e-6; // rad per mm
+  const b = p.beta * Math.PI / 180;
+  // fringes counted across the field along the phase gradient
+  const tx = p.tiltX, ty = p.tiltY;
+  const gx = -tx * Math.sin(b) + ty * Math.cos(b), gy = tx * Math.cos(b) + ty * Math.sin(b);
+  const gn = Math.hypot(gx, gy) || 1;
+  const span = Math.abs(gx / gn) * FOV_MM[0] + Math.abs(gy / gn) * FOV_MM[1];
+  const franjas = g * span / (2 * Math.PI);
+  const periodoPx = g > 0 ? (2 * Math.PI / g) / PX_MM : Infinity;
+  let sat = 0;
+  for (let i = 0; i < img.length; i++) if (img[i] >= PHYS.SAT) sat++;
+  const r = p.ratio;
+  return {
+    franjas, periodoPx, F: sc.F, saturados: 100 * sat / img.length,
+    visib: 2 * Math.sqrt(r) / (1 + r),
+    desplazNm: p.piston * PHYS.PIEZO_NM_PER_V,
+  };
+}
+
+// Phase-stepping: frames at δ_k, wrapped phase, error against the true phase.
+function barrido(p, sc, algoritmo, errorPct) {
+  const s = 1 + errorPct / 100;
+  const deltas = algoritmo === 5
+    ? [-2, -1, 0, 1, 2].map((m) => m * Math.PI / 2 * s)
+    : [0, 1, 2, 3].map((m) => m * Math.PI / 2 * s);
+  const frames = deltas.map((d, j) => cuadro(p, sc, d, 11 + j));
+  const n = PHYS.W * PHYS.H;
+  const fase = new Float32Array(n), err = new Float32Array(n);
+  const d0 = pistonPhase(p, sc);
+  let s2 = 0, cnt = 0, eb = [0, 0], ep = [0, 0];
+  for (let i = 0; i < n; i++) {
+    let ph;
+    if (algoritmo === 5) {
+      const [I1, I2, I3, I4, I5] = frames.map((f) => f[i]);
+      ph = Math.atan2(2 * (I2 - I4), 2 * I3 - I1 - I5);
+    } else {
+      const [I1, I2, I3, I4] = frames.map((f) => f[i]);
+      ph = Math.atan2(I4 - I2, I1 - I3);
+    }
+    fase[i] = ph;
+    let e = ph - (sc.phi[i] + d0);
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    err[i] = e;
+    if (sc.env[i] > 0.25) {
+      s2 += e * e; cnt++;
+      const acc = sc.block[i] ? eb : ep;
+      acc[0] += Math.sin(e); acc[1] += Math.cos(e);
+    }
+  }
+  const lamNm = lambdaNm(p);
+  const rmsNm = Math.sqrt(s2 / Math.max(cnt, 1)) * lamNm / (4 * Math.PI);
+  // error of the block-minus-platen phase, as a fraction of a fringe
+  const dF = (Math.atan2(eb[0], eb[1]) - Math.atan2(ep[0], ep[1])) / (2 * Math.PI);
+  let Frec = sc.F - dF;
+  Frec -= Math.floor(Frec);
+  return { deltas, frames, fase, err, rmsNm, Frec };
+}
+
+// Cyclic colour map for wrapped phase (−π … π), dark at ±π.
+function cicloColor(ph) {
+  const t = (ph + Math.PI) / (2 * Math.PI);
+  const a = 2 * Math.PI * t;
+  return [
+    Math.round(255 * (0.5 - 0.42 * Math.cos(a) + 0.06 * Math.sin(a))),
+    Math.round(255 * (0.48 - 0.38 * Math.cos(a - 0.9))),
+    Math.round(255 * (0.55 - 0.40 * Math.cos(a + 1.1))),
+  ];
+}
+
+// ---- app.js
+// 3D bench, modes and controls of the Twyman-Green simulation page.
+// Uses UI, GRUPO, SUSTITUTOS, FUNCION, ETAPAS, FUENTES (textos.js) and the model of fisica.js.
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+// ------------------------------------------------------------------ state
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const query = new URLSearchParams(location.search);
+const store = {
+  get(k) { try { return localStorage.getItem("tg-inm-" + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("tg-inm-" + k, v); } catch { /* no storage */ } },
+};
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const MODOS = ["montaje", "haz", "franjas", "barrido"];
+
+const S = {
+  lang: query.get("lang") || store.get("lang") || "es",
+  modo: "montaje",
+  sel: null,
+  etiquetas: true, explosion: false, rayosx: false,
+  movimiento: !reducedMotion,
+  p: { ...DEFAULTS },
+  preset: "horizontales",
+  alg: 5, errPct: 0,
+  etapa: 0, playing: false,
+  kiosco: query.get("kiosk") === "1" || location.hash === "#kiosco",
+  paso: 0,
+};
+if (!UI[S.lang]) S.lang = "es";
+const t = (path) => path.split(".").reduce((o, k) => (o ? o[k] : undefined), UI[S.lang]) ?? path;
+const fmt = (x, d = 1) => x.toLocaleString(S.lang === "es" ? "es-CO" : "en-GB",
+  { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false });
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+let DATA = null;                 // datos.json
+const COMP = {};                 // id -> { data, group, mats: [], centre: Vector3 (three) }
+const BEAM = [];                 // beam segment meshes
+let m1Pivot = null, m1Rest = null, screen = null, screenTex = null;
+
+// ------------------------------------------------------------------ renderer
+const vista = $("#vista");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+vista.prepend(renderer.domElement);
+
+const labelRenderer = new CSS2DRenderer({ element: $("#etiquetas") });
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(css("--ground") || "#0c1116");
+scene.fog = new THREE.Fog(scene.background, 4, 9);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 30);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 0.08;
+controls.maxDistance = 6;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.2, 0.92);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a1f24, 0.9));
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(-0.6, 2.4, 1.6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.2, bottom: -1.2, near: 0.5, far: 5 });
+key.shadow.bias = -0.0004;
+key.target.position.set(0.9, 0, -0.75);
+scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0x9fc4ff, 0.6);
+fill.position.set(2.5, 1.2, -1.5);
+scene.add(fill);
+
+// Table coordinates (mm, +Z up) live inside `world`; three.js is metres with +Y up.
+const world = new THREE.Group();
+world.rotation.x = -Math.PI / 2;
+world.scale.setScalar(0.001);
+scene.add(world);
+const toThree = (v) => new THREE.Vector3(v[0] / 1000, v[2] / 1000, -v[1] / 1000);
+
+// ------------------------------------------------------------------ materials
+function materialFor(cls, rgb, name) {
+  const color = new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
+  const glass = cls === "optica" || cls === "prim_cubo_50";
+  if (glass) {
+    return new THREE.MeshPhysicalMaterial({ color, roughness: 0.05, metalness: 0, transparent: true,
+      opacity: cls === "prim_cubo_50" ? 0.28 : 0.38, depthWrite: false, clearcoat: 1, side: THREE.DoubleSide });
+  }
+  if (/PF20|BBE2/.test(cls)) {
+    return new THREE.MeshStandardMaterial({ color: 0xe8edf2, metalness: 1, roughness: 0.08 });
+  }
+  if (/NE2R/.test(cls)) {
+    return new THREE.MeshPhysicalMaterial({ color, roughness: 0.15, transparent: true, opacity: 0.75, metalness: 0.2 });
+  }
+  const steel = rgb[0] > 0.5 && Math.abs(rgb[0] - rgb[2]) < 0.1;
+  const m = new THREE.MeshStandardMaterial({ color, metalness: steel ? 0.85 : 0.35, roughness: steel ? 0.32 : 0.55 });
+  if (name === "MESA_nucleo" || name === "MESA_patas") { m.metalness = 0.2; m.roughness = 0.8; }
+  return m;
+}
+
+function holeTexture() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = "#b7bcc2"; g.fillRect(0, 0, 64, 64);
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 9);
+  grad.addColorStop(0, "#1b1e22"); grad.addColorStop(0.75, "#30343a"); grad.addColorStop(1, "#9ea4aa");
+  g.fillStyle = grad; g.beginPath(); g.arc(32, 32, 8.5, 0, 2 * Math.PI); g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return tex;
+}
+
+function buildTable(m) {
+  const tex = holeTexture();
+  tex.repeat.set(m.largo_mm / m.paso_agujeros_mm, m.ancho_mm / m.paso_agujeros_mm);
+  tex.offset.set(0.5 - m.borde_agujeros_mm / m.paso_agujeros_mm, 0.5 - m.borde_agujeros_mm / m.paso_agujeros_mm);
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(m.largo_mm, m.ancho_mm),
+    new THREE.MeshStandardMaterial({ map: tex, metalness: 0.6, roughness: 0.42 }));
+  top.position.set(m.largo_mm / 2, m.ancho_mm / 2, 0.3);
+  top.receiveShadow = true;
+  world.add(top);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(4500, 64),
+    new THREE.MeshStandardMaterial({ color: 0x0f151a, roughness: 0.95 }));
+  floor.position.set(m.largo_mm / 2, m.ancho_mm / 2, -760);
+  floor.receiveShadow = true;
+  world.add(floor);
+}
+
+// ------------------------------------------------------------------ beam
+const beamColor = () => new THREE.Color(S.p.lambda === "rojo" ? 0xff3b1f : 0x7dff4a);
+const beamVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const beamFrag = `uniform vec3 uColor; uniform float uTime; uniform float uLen; uniform float uOpacity; uniform float uWide; varying vec2 vUv;
+void main(){ float s = fract(vUv.y * uLen / 140.0 - uTime * 0.9);
+  float band = smoothstep(0.0, 0.5, s) * (1.0 - smoothstep(0.5, 1.0, s));
+  float a = uOpacity * uWide * (0.7 + 0.3 * band);
+  gl_FragColor = vec4(uColor * (0.75 + 0.45 * band), a); }`;
+
+function buildBeam(segs) {
+  const r = (d) => Math.max(d / 2, 0.6);
+  segs.forEach((s, i) => {
+    const p0 = new THREE.Vector3(...s.p0), p1 = new THREE.Vector3(...s.p1);
+    const next = segs[i + 1];
+    const pieces = [];
+    if (s.foco_intermedio) {
+      const mid = p0.clone().lerp(p1, 0.5);
+      pieces.push([p0, mid, r(s.diametro_mm), 0.6], [mid, p1, 0.6, r(s.diametro_mm)]);
+    } else if (s.converge) {
+      const end = next && next.converge && next.de === s.a ? r(next.diametro_mm) : 0.6;
+      pieces.push([p0, p1, r(s.diametro_mm), end]);
+    } else if (s.diverge) {
+      pieces.push([p0, p1, 0.6, r(s.diametro_mm)]);
+    } else {
+      pieces.push([p0, p1, r(s.diametro_mm), r(s.diametro_mm)]);
+    }
+    for (const [a, b, ra, rb] of pieces) {
+      const len = a.distanceTo(b);
+      const geo = new THREE.CylinderGeometry(rb, ra, len, 28, 1, true);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: beamColor() }, uTime: { value: 0 }, uLen: { value: len }, uOpacity: { value: 0.55 }, uWide: { value: Math.max(ra, rb) > 10 ? 0.22 : 1 } },
+        vertexShader: beamVert, fragmentShader: beamFrag, transparent: true, depthWrite: false,
+        blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.copy(a.clone().lerp(b, 0.5));
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      mesh.userData.tramo = i;
+      mesh.renderOrder = 2;
+      world.add(mesh);
+      BEAM.push(mesh);
+    }
+  });
+}
+
+function styleBeam() {
+  const stage = S.modo === "haz" ? ETAPAS[S.etapa] : null;
+  const col = beamColor();
+  for (const m of BEAM) {
+    const u = m.material.uniforms;
+    const i = m.userData.tramo;
+    let c = col, o = 0.55;
+    if (stage) {
+      const on = stage.tramos.includes(i);
+      o = on ? 0.95 : 0.12;
+      if (on && stage.brazo === "ref") c = new THREE.Color(css("--ref"));
+      if (on && stage.brazo === "med") c = new THREE.Color(css("--med"));
+    } else if (S.modo === "franjas" || S.modo === "barrido") {
+      if (i === 6) c = new THREE.Color(css("--ref"));
+      if (i === 7 || i === 8) c = new THREE.Color(css("--med"));
+    }
+    u.uColor.value.copy(c);
+    u.uOpacity.value = o;
+    m.visible = !S.explosion;
+  }
+  $("#leyenda").hidden = !(S.modo === "franjas" || S.modo === "barrido" ||
+    (stage && stage.brazo));
+}
+
+// ------------------------------------------------------------------ model
+async function load() {
+  try {
+    DATA = await (await fetch("datos.json")).json();
+    const gltf = await new GLTFLoader().loadAsync("modelo.glb");
+    buildTable(DATA.mesa);
+    for (const c of DATA.componentes) {
+      const g = new THREE.Group();
+      g.name = c.id;
+      world.add(g);
+      COMP[c.id] = { data: c, group: g, mats: [], base: new THREE.Vector3() };
+    }
+    const meshes = [];
+    gltf.scene.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes) {
+      const ex = o.userData;
+      if (o.name === "MESA_cubierta") continue;           // replaced by the textured top
+      const mat = materialFor(ex.clase, ex.color, o.name);
+      const mesh = new THREE.Mesh(o.geometry, mat);
+      mesh.name = o.name;
+      mesh.userData = { componente: ex.componente, clase: ex.clase };
+      mesh.castShadow = !mat.transparent;
+      mesh.receiveShadow = true;
+      const comp = COMP[ex.componente];
+      if (comp) {
+        comp.group.add(mesh);
+        comp.mats.push(mat);
+        mat.userData.base = { opacity: mat.opacity, transparent: mat.transparent };
+      } else {
+        world.add(mesh);
+      }
+    }
+    for (const id in COMP) {
+      const c = COMP[id];
+      const box = new THREE.Box3().setFromObject(c.group);
+      c.box = box;
+      c.centre = c.data.centro_mm ? toThree(c.data.centro_mm) : box.getCenter(new THREE.Vector3());
+    }
+    buildBeam(DATA.haz);
+    buildM1Pivot();
+    buildScreen();
+    buildLabels();
+    $("#cargando").hidden = true;
+    startView(true);
+    applyAll();
+  } catch (err) {
+    console.error(err);
+    $("#cargando").textContent = t("errorCarga");
+  }
+}
+
+function buildM1Pivot() {
+  const c = COMP.M1;
+  const mirror = c && c.group.children.find((m) => /PF20/.test(m.name));
+  if (!mirror || !c.data.centro_mm) return;
+  const [x, y, z] = c.data.centro_mm;
+  m1Pivot = new THREE.Group();
+  m1Pivot.position.set(x, y, z);
+  c.group.add(m1Pivot);
+  mirror.position.set(-x, -y, -z);
+  m1Pivot.add(mirror);
+  m1Rest = m1Pivot.position.clone();
+}
+
+function buildScreen() {
+  const cv = document.createElement("canvas");
+  cv.width = PHYS.W; cv.height = PHYS.H;
+  screenTex = new THREE.CanvasTexture(cv);
+  screenTex.colorSpace = THREE.SRGBColorSpace;
+  screenTex.magFilter = THREE.NearestFilter;
+  const w = 0.2, h = w * PHYS.H / PHYS.W;
+  screen = new THREE.Group();
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.012, h + 0.012, 0.006),
+    new THREE.MeshStandardMaterial({ color: 0x1a2129, roughness: 0.6 }));
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  panel.position.z = 0.0035;
+  screen.add(frame, panel);
+  const cam = COMP.CAM ? COMP.CAM.centre : new THREE.Vector3(1.165, 0.14, -0.21);
+  screen.position.set(cam.x - 0.2, cam.y + 0.1, cam.z + 0.12);
+  screen.rotation.x = -0.35;
+  screen.userData.canvas = cv;
+  screen.visible = false;
+  scene.add(screen);
+}
+
+function buildLabels() {
+  const offset = { B: [45, -30, 10], P: [-60, 30, 0], M3: [0, 0, 70], FIBRA: [0, 0, 30], D: [0, -20, 70] };
+  for (const id in COMP) {
+    const c = COMP[id];
+    const el = document.createElement("button");
+    el.className = "lbl";
+    el.type = "button";
+    el.textContent = id;
+    el.addEventListener("click", (e) => { e.stopPropagation(); select(id, true); });
+    const obj = new CSS2DObject(el);
+    const o = offset[id] || [0, 0, 60];
+    const base = c.data.centro_mm || [0, 0, 0];
+    if (c.data.centro_mm) obj.position.set(base[0] + o[0], base[1] + o[1], base[2] + o[2]);
+    else {
+      const ctr = c.box.getCenter(new THREE.Vector3());
+      obj.position.set(ctr.x * 1000, -ctr.z * 1000, ctr.y * 1000 + 30);
+    }
+    c.group.add(obj);
+    c.label = obj;
+  }
+}
+
+// ------------------------------------------------------------------ highlight, x-ray, spread
+function styleComponents() {
+  const stage = S.modo === "haz" ? ETAPAS[S.etapa] : null;
+  const hl = new THREE.Color(css("--fg"));
+  for (const id in COMP) {
+    const c = COMP[id];
+    const on = stage ? stage.ids.includes(id) : S.sel === id;
+    const dim = stage && !on;
+    for (const m of c.mats) {
+      if (m.emissive) {
+        m.emissive.copy(on ? hl : new THREE.Color(0));
+        m.emissiveIntensity = on ? 0.16 : 0;
+      }
+      const base = m.userData.base;
+      const ghost = (S.rayosx && !/optica|cubo|PF20|BBE2|NE2R/.test(m.name || "")) || dim;
+      m.transparent = base.transparent || ghost;
+      m.opacity = ghost ? Math.min(base.opacity, dim ? 0.22 : 0.16) : base.opacity;
+      m.depthWrite = !m.transparent;
+      m.needsUpdate = true;
+    }
+    if (c.label) {
+      c.label.element.classList.toggle("sel", on);
+      c.label.visible = S.etiquetas;
+    }
+  }
+}
+
+function tagOpticsMaterials() {
+  for (const id in COMP) for (const mesh of COMP[id].group.children) {
+    if (mesh.isMesh) mesh.material.name = mesh.userData.clase || "";
+  }
+}
+
+let spread = 0;
+function applySpread(k) {
+  const d = COMP.D ? COMP.D.centre : new THREE.Vector3(1.56, 0.14, -0.6);
+  for (const id in COMP) {
+    const c = COMP[id];
+    const v = c.centre.clone().sub(d);
+    v.y = 0;
+    const lift = id === "B" ? 90 : id === "P" ? 0 : 40;
+    // offsets are in table mm: x -> x, three z -> -y
+    c.group.position.set(v.x * 1000 * 0.45 * k, -v.z * 1000 * 0.45 * k, lift * k);
+  }
+}
+
+// ------------------------------------------------------------------ camera moves
+let fly = null;
+function flyTo(pos, target, dur = 1.1) {
+  if (!S.movimiento || dur === 0) {
+    camera.position.copy(pos); controls.target.copy(target); controls.update(); fly = null; return;
+  }
+  fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, s: performance.now(), d: dur * 1000 };
+}
+function frameBox(box, dir = new THREE.Vector3(-0.35, 0.55, 1), pad = 1.7, minD = 0.28) {
+  const ctr = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const dist = Math.max(minD, size * pad);
+  flyTo(ctr.clone().add(dir.clone().normalize().multiplyScalar(dist)), ctr);
+}
+function boxOf(ids) {
+  const b = new THREE.Box3();
+  for (const id of ids) if (COMP[id]) b.union(new THREE.Box3().setFromObject(COMP[id].group));
+  return b;
+}
+function startView(instant = false) {
+  const m = DATA.mesa;
+  const target = toThree([m.largo_mm * 0.52, m.ancho_mm * 0.45, 0]);
+  const pos = target.clone().add(new THREE.Vector3(-0.75, 1.3, 1.65));
+  if (instant) { camera.position.copy(pos); controls.target.copy(target); controls.update(); }
+  else flyTo(pos, target);
+}
+function modeView() {
+  if (S.modo === "montaje") {
+    if (S.sel) frameComponent(S.sel); else startView();
+  } else if (S.modo === "haz") {
+    frameBox(boxOf(ETAPAS[S.etapa].ids), new THREE.Vector3(-0.3, 0.6, 1), 1.5, 0.3);
+  } else {
+    const b = boxOf(["D", "M1", "M3", "P", "L4", "M2", "CAM"]);
+    if (screen) b.expandByObject(screen);
+    frameBox(b, new THREE.Vector3(0.05, 0.9, 1), 1.25, 0.6);
+  }
+}
+function frameComponent(id) {
+  const c = COMP[id];
+  if (!c) return;
+  const box = new THREE.Box3().setFromObject(c.group);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  if (dir.y < 0.25) dir.y = 0.25;
+  frameBox(box, dir, 3.2, 0.4);
+}
+
+// ------------------------------------------------------------------ picking
+const ray = new THREE.Raycaster();
+let downAt = null;
+renderer.domElement.addEventListener("pointerdown", (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointerup", (e) => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const id = pick(e);
+  if (id) { if (S.modo !== "montaje") setModo("montaje"); select(id, true); }
+});
+renderer.domElement.addEventListener("pointermove", (e) => {
+  renderer.domElement.style.cursor = pick(e) ? "pointer" : "";
+});
+function pick(e) {
+  if (!DATA) return null;
+  const r = renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const targets = [];
+  for (const id in COMP) COMP[id].group.traverse((o) => { if (o.isMesh) targets.push(o); });
+  const hit = ray.intersectObjects(targets, false).find((h) => h.object.visible);
+  return hit ? hit.object.userData.componente : null;
+}
+
+// ------------------------------------------------------------------ set-up panel
+const confKind = (c) => c === "leido-de-documento" ? "leido-de-documento" : c;
+function renderList() {
+  const groups = {};
+  for (const c of DATA.componentes) (groups[GRUPO[c.id] || "perif"] ||= []).push(c);
+  const order = ["fuente", "expansor", "interf", "salida", "perif"];
+  $("#lista").innerHTML = order.filter((g) => groups[g]).map((g) => `
+    <div><h3>${t("grupos." + g)}</h3><ul>${groups[g].map((c) => `
+      <li><button data-id="${c.id}" aria-current="${S.sel === c.id}">
+        <span class="id">${c.id}</span><span class="nm">${shortName(c)}</span>
+        <span class="chip k-${confKind(c.confianza)}">${t("conf." + c.confianza)}</span></button></li>`).join("")}
+    </ul></div>`).join("");
+  $$("#lista button").forEach((b) => b.addEventListener("click", () => select(b.dataset.id, true)));
+}
+function shortName(c) {
+  return c.nombre.replace(/\s*\(.*?\)\s*/g, " ").trim();
+}
+function pathFromCollimator(id) {
+  // optical path along the beam list from collimator C to the start of this component
+  const segs = DATA.haz;
+  const idx = segs.findIndex((s) => s.de === "C");
+  if (idx < 0) return null;
+  const chain = { C: 0 };
+  for (let i = idx; i < segs.length; i++) {
+    const s = segs[i];
+    if (chain[s.de] !== undefined && chain[s.a] === undefined) chain[s.a] = chain[s.de] + s.largo_mm;
+  }
+  if (id === "B" && chain.P !== undefined) return chain.P;
+  return chain[id] ?? null;
+}
+function renderFicha() {
+  const el = $("#ficha");
+  if (!S.sel || !COMP[S.sel]) {
+    el.innerHTML = `<h2>${t("modos.montaje")}</h2><p class="muted">${t("selecciona")}</p>`;
+    return;
+  }
+  const c = COMP[S.sel].data;
+  const f = UI[S.lang].ficha;
+  const ctr = c.centro_mm ? c.centro_mm.map((v) => fmt(v, 1)).join(" · ") : "—";
+  const path = pathFromCollimator(c.id);
+  const rows = [
+    [f.pieza, c.pieza],
+    c.montura.length ? [f.montura, c.montura.join(", ")] : null,
+    c.inventario.length ? [f.inventario, c.inventario.join(", ")] : null,
+    [f.centro, ctr],
+    path !== null ? [f.camino, `${fmt(path, 0)} mm`] : null,
+    c.fuente ? [f.fuente, c.fuente] : null,
+  ].filter(Boolean);
+  el.innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+      <span class="ficha-id">${c.id}</span>
+      <span class="chip k-${confKind(c.confianza)}" title="${f.confianza}">${t("conf." + c.confianza)}</span></div>
+    <h2>${c.nombre}</h2>
+    <p>${FUNCION[c.id] ? FUNCION[c.id][S.lang] : ""}</p>
+    ${SUSTITUTOS[c.id] ? `<p class="aviso">* ${t("sustituto")} (${SUSTITUTOS[c.id]})</p>` : ""}
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+function select(id, move) {
+  S.sel = id;
+  renderFicha();
+  $$("#lista button").forEach((b) => b.setAttribute("aria-current", b.dataset.id === id));
+  styleComponents();
+  if (move) frameComponent(id);
+}
+
+// ------------------------------------------------------------------ beam tour
+let tourTimer = null;
+function renderTour() {
+  const e = ETAPAS[S.etapa];
+  $("#h-titulo").textContent = `${t("etapa")} ${S.etapa + 1} · ${e[S.lang][0]}`;
+  $("#h-texto").textContent = e[S.lang][1];
+  $("#tlinea").value = S.etapa;
+  $("#h-play").textContent = S.playing ? t("pausa") : t("reproducir");
+  $("#etapas").innerHTML = ETAPAS.map((s, i) => `<li><button data-i="${i}" aria-current="${i === S.etapa}">
+    <span><b>${s[S.lang][0]}</b><span>${s.ids.join(" · ")}</span></span></button></li>`).join("");
+  $$("#etapas button").forEach((b) => b.addEventListener("click", () => goStage(+b.dataset.i)));
+}
+function goStage(i) {
+  S.etapa = (i + ETAPAS.length) % ETAPAS.length;
+  renderTour(); styleComponents(); styleBeam(); modeView();
+}
+function play(on) {
+  S.playing = on;
+  clearInterval(tourTimer);
+  if (on) tourTimer = setInterval(() => goStage(S.etapa + 1), 5200);
+  renderTour();
+}
+$("#h-play").addEventListener("click", () => play(!S.playing));
+$("#h-ant").addEventListener("click", () => { play(false); goStage(S.etapa - 1); });
+$("#h-sig").addEventListener("click", () => { play(false); goStage(S.etapa + 1); });
+$("#tlinea").addEventListener("input", (e) => { play(false); goStage(+e.target.value); });
+
+// ------------------------------------------------------------------ interferogram panel
+const CTRL = [
+  { k: "tiltX", min: -800, max: 800, step: 5, f: (v) => `${fmt(v, 0)} µrad` },
+  { k: "tiltY", min: -800, max: 800, step: 5, f: (v) => `${fmt(v, 0)} µrad` },
+  { k: "piston", min: 0, max: 10, step: 0.01, f: (v) => `${fmt(v, 2)} V` },
+  { k: "desv", min: -300, max: 300, step: 1, f: (v) => `${v > 0 ? "+" : ""}${fmt(v, 0)} nm` },
+  { k: "cuna", min: -3, max: 3, step: 0.1, f: (v) => `${fmt(v, 1)} %` },
+  { k: "astig", min: 0, max: 4, step: 0.1, f: (v) => `${fmt(v, 1)} λ` },
+  { k: "ratio", min: 0.05, max: 1.5, step: 0.01, f: (v) => fmt(v, 2) },
+  { k: "expo", min: 0.2, max: 2, step: 0.01, f: (v) => `${fmt(v * 100, 0)} %` },
+  { k: "beta", min: -5, max: 5, step: 0.1, f: (v) => `${fmt(v, 1)}°` },
+  { k: "ruido", min: 0, max: 5, step: 0.1, f: (v) => `${fmt(v, 1)} %` },
+];
+function renderParams() {
+  const p = UI[S.lang].p;
+  $("#params").innerHTML = `<h3>${t("parametros")}</h3>
+    <div class="ctl"><span class="row"><span>${p.lambda}</span></span>
+      <div class="seg" id="p-lambda"><button data-l="verde" aria-pressed="${S.p.lambda === "verde"}">${p.verde}</button><button data-l="rojo" aria-pressed="${S.p.lambda === "rojo"}">${p.rojo}</button></div></div>
+    <label class="check"><input type="checkbox" id="p-bloque" ${S.p.bloque ? "checked" : ""}> ${p.bloque}</label>
+    <label class="check"><input type="checkbox" id="p-camTilt" ${S.p.camTilt ? "checked" : ""}> ${p.camTilt}</label>
+    ${CTRL.map((c) => `<div class="ctl"><label class="row" for="p-${c.k}"><span>${p[c.k]}</span><span id="v-${c.k}">${c.f(S.p[c.k])}</span></label>
+      <input type="range" id="p-${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${S.p[c.k]}"></div>`).join("")}`;
+  for (const c of CTRL) {
+    $("#p-" + c.k).addEventListener("input", (e) => {
+      S.p[c.k] = +e.target.value; $("#v-" + c.k).textContent = c.f(S.p[c.k]); S.preset = null; markPreset(); schedule();
+    });
+  }
+  $$("#p-lambda button").forEach((b) => b.addEventListener("click", () => {
+    S.p.lambda = b.dataset.l;
+    $$("#p-lambda button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    $(".brand .nm").textContent = S.p.lambda === "rojo" ? "λ 632,99 nm" : "λ 543,5 nm";
+    styleBeam(); schedule();
+  }));
+  for (const k of ["bloque", "camTilt"]) {
+    $("#p-" + k).addEventListener("change", (e) => { S.p[k] = e.target.checked; S.preset = null; markPreset(); schedule(); });
+  }
+}
+function renderPresets() {
+  $("#presets").innerHTML = Object.keys(PRESETS).map((k) =>
+    `<button data-pre="${k}" aria-pressed="${S.preset === k}">${t("pre." + k)}</button>`).join("");
+  $$("#presets button").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.pre)));
+}
+function markPreset() { $$("#presets button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.pre === S.preset)); }
+function applyPreset(k) {
+  if (!PRESETS[k]) return;
+  S.p = { ...S.p, ...PRESETS[k] };
+  S.preset = k;
+  renderParams(); markPreset(); schedule();
+}
+
+function drawGray(canvas, img, satColor) {
+  const g = canvas.getContext("2d");
+  const id = g.createImageData(PHYS.W, PHYS.H);
+  const sc = satColor ? new THREE.Color(satColor) : null;
+  for (let i = 0; i < img.length; i++) {
+    const v = img[i];
+    let r, gg, b;
+    if (sc && v >= PHYS.SAT) { r = sc.r * 255; gg = sc.g * 255; b = sc.b * 255; }
+    else { r = gg = b = Math.round(255 * Math.pow(v / PHYS.FULL, 1 / 1.6)); }
+    id.data[4 * i] = r; id.data[4 * i + 1] = gg; id.data[4 * i + 2] = b; id.data[4 * i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+}
+function drawPhase(canvas, ph, scale = null) {
+  const g = canvas.getContext("2d");
+  const id = g.createImageData(PHYS.W, PHYS.H);
+  const a = new THREE.Color(css("--ref")), b = new THREE.Color(css("--med")), m = new THREE.Color(0x1b232b);
+  const c = new THREE.Color();
+  for (let i = 0; i < ph.length; i++) {
+    let rgb;
+    if (scale) {
+      const x = Math.max(-1, Math.min(1, ph[i] / scale));
+      c.copy(m).lerp(x < 0 ? a : b, Math.abs(x));
+      rgb = [c.r * 255, c.g * 255, c.b * 255];
+    } else rgb = cicloColor(ph[i]);
+    id.data[4 * i] = rgb[0]; id.data[4 * i + 1] = rgb[1]; id.data[4 * i + 2] = rgb[2]; id.data[4 * i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+}
+
+function plotSetup(canvas) {
+  const r = canvas.getBoundingClientRect();
+  const dpr = Math.min(devicePixelRatio, 2);
+  canvas.width = Math.max(1, Math.round(r.width * dpr));
+  canvas.height = Math.max(1, Math.round(r.height * dpr));
+  const g = canvas.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, r.width, r.height);
+  g.font = `10.5px ${css("--f-mono")}`;
+  return { g, w: r.width, h: r.height };
+}
+function axes(g, w, h, pad, xt, yt, xl, yl) {
+  g.strokeStyle = css("--line"); g.fillStyle = css("--muted"); g.lineWidth = 1;
+  for (const [v, s] of yt) {
+    const y = pad.t + (1 - v) * (h - pad.t - pad.b);
+    g.beginPath(); g.moveTo(pad.l, y); g.lineTo(w - pad.r, y); g.stroke();
+    g.textAlign = "right"; g.textBaseline = "middle"; g.fillText(s, pad.l - 4, y);
+  }
+  for (const [v, s] of xt) {
+    const x = pad.l + v * (w - pad.l - pad.r);
+    g.textAlign = "center"; g.textBaseline = "top"; g.fillText(s, x, h - pad.b + 3);
+  }
+  g.textAlign = "right"; g.textBaseline = "bottom"; g.fillText(xl, w - pad.r, h - pad.b - 2);
+  g.textAlign = "left"; g.textBaseline = "bottom"; g.fillText(yl, pad.l + 2, pad.t - 3);
+}
+function plotProfile(img) {
+  const { g, w, h } = plotSetup($("#perfil"));
+  const pad = { l: 40, r: 10, t: 30, b: 18 };
+  const { W, H, BIN, PX_MM, BLOCK_MM, FULL } = PHYS;
+  const colB = Math.round((W - 1) / 2);
+  const colP = Math.round((W - 1) / 2 - (BLOCK_MM[0] / 2 + 3) / (BIN * PX_MM));
+  axes(g, w, h, pad, [[0, "0"], [0.5, `${H * BIN / 2}`], [1, `${H * BIN}`]],
+    [[0, "0"], [0.5, "2048"], [1, "4095"]], t("filas"), t("cuentas"));
+  const trace = (col, color) => {
+    g.strokeStyle = color; g.lineWidth = 1.4; g.beginPath();
+    for (let r = 0; r < H; r++) {
+      const x = pad.l + (r / (H - 1)) * (w - pad.l - pad.r);
+      const y = pad.t + (1 - img[r * W + col] / FULL) * (h - pad.t - pad.b);
+      r ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+  };
+  trace(colP, css("--ref"));
+  if (S.p.bloque) trace(colB, css("--med"));
+  g.textAlign = "left"; g.textBaseline = "top";
+  g.fillStyle = css("--ref"); g.fillText("— " + t("perfilPlatina"), pad.l, 2);
+  if (S.p.bloque) { g.fillStyle = css("--med"); g.fillText("— " + t("perfilBloque"), pad.l + g.measureText("— " + t("perfilPlatina")).width + 14, 2); }
+}
+
+let lastFrame = null;
+function renderFranjas() {
+  const sc = escena(S.p);
+  const img = cuadro(S.p, sc);
+  lastFrame = img;
+  drawGray($("#img"), img, css("--c-aprox"));
+  const L = lecturas(S.p, sc, img);
+  const r = UI[S.lang].r;
+  const cells = [
+    [r.franjas, fmt(L.franjas, 1)],
+    [r.periodo, Number.isFinite(L.periodoPx) ? `${fmt(L.periodoPx, 0)} px` : "∞"],
+    [r.fraccion, S.p.bloque ? fmt(L.F, 3) : "—"],
+    [r.saturados, `${fmt(L.saturados, 1)} %`, L.saturados > 0.5],
+    [r.visib, fmt(L.visib, 2)],
+    [r.desplaz, `${fmt(L.desplazNm, 0)} nm`],
+  ];
+  $("#lect").innerHTML = cells.map(([k, v, warn]) => `<div><dt>${k}</dt><dd class="${warn ? "warn" : ""}">${v}</dd></div>`).join("");
+  plotProfile(img);
+  updateScreen($("#img"));
+  updateMirror(sc);
+}
+
+// ------------------------------------------------------------------ phase-stepping panel
+let lastSweep = null;
+function renderBarrido() {
+  const sc = escena(S.p);
+  const res = barrido(S.p, sc, S.alg, S.errPct);
+  lastSweep = { res, sc };
+  const b = UI[S.lang].b;
+  $("#b-formula").textContent = S.alg === 5 ? b.formula5 : b.formula4;
+  $("#b-error-v").textContent = `${S.errPct > 0 ? "+" : ""}${fmt(S.errPct, 0)} %`;
+  const tira = $("#b-tira");
+  tira.style.gridTemplateColumns = `repeat(${res.frames.length}, minmax(0, 1fr))`;
+  tira.innerHTML = res.frames.map((_, k) => `<figure><canvas width="${PHYS.W}" height="${PHYS.H}"></canvas>
+    <figcaption>I${k + 1} · ${deltaLabel(res.deltas[k] / (1 + S.errPct / 100))}</figcaption></figure>`).join("");
+  $$("#b-tira canvas").forEach((cv, k) => drawGray(cv, res.frames[k]));
+  drawPhase($("#b-fase"), res.fase);
+  drawPhase($("#b-err"), res.err, 0.5);
+  const lamNm = lambdaNm(S.p);
+  const stepNm = lamNm / 8;
+  const cells = [
+    [b.paso, `π/2 = ${fmt(stepNm, 1)} nm`],
+    [b.tension, `${fmt(stepNm / PHYS.PIEZO_NM_PER_V, 3)} V`],
+    [b.rms, `${fmt(res.rmsNm, 2)} nm`, res.rmsNm > 1],
+    [b.fraccionRec, S.p.bloque ? `${fmt(res.Frec, 3)} (${fmt(sc.F, 3)})` : "—"],
+  ];
+  $("#b-lect").innerHTML = cells.map(([k, v, warn]) => `<div><dt>${k}</dt><dd class="${warn ? "warn" : ""}">${v}</dd></div>`).join("");
+  plotPixel(res, sc);
+  showStep(S.paso % res.frames.length);
+}
+function deltaLabel(d) {
+  const m = Math.round(d / (Math.PI / 2));
+  const names = { "-2": "−π", "-1": "−π/2", 0: "0", 1: "π/2", 2: "π", 3: "3π/2" };
+  return names[m] ?? `${m}π/2`;
+}
+function plotPixel(res, sc) {
+  const { g, w, h } = plotSetup($("#b-pix"));
+  const pad = { l: 40, r: 14, t: 22, b: 18 };
+  const { W, H, BIN, PX_MM, BLOCK_MM, FULL } = PHYS;
+  const col = Math.round((W - 1) / 2 - (BLOCK_MM[0] / 2 + 3) / (BIN * PX_MM));
+  const i = Math.round(H / 2) * W + col;
+  const ds = res.deltas;
+  const lo = Math.min(...ds, -Math.PI) - 0.2, hi = Math.max(...ds, Math.PI) + 0.2;
+  const X = (d) => pad.l + (d - lo) / (hi - lo) * (w - pad.l - pad.r);
+  const Y = (v) => pad.t + (1 - v / FULL) * (h - pad.t - pad.b);
+  const xt = [-Math.PI, -Math.PI / 2, 0, Math.PI / 2, Math.PI, 3 * Math.PI / 2].filter((d) => d >= lo && d <= hi)
+    .map((d) => [(d - lo) / (hi - lo), deltaLabel(d)]);
+  axes(g, w, h, pad, xt, [[0, "0"], [0.5, "2048"], [1, "4095"]], "δ", t("cuentas"));
+  // ideal curve for this pixel
+  const p = S.p, r = p.ratio, norm = (1 + Math.sqrt(r)) ** 2, amp = 2 * Math.sqrt(r);
+  const d0 = pistonPhase(p, sc);
+  g.strokeStyle = css("--muted"); g.setLineDash([3, 3]); g.beginPath();
+  for (let k = 0; k <= 120; k++) {
+    const d = lo + (hi - lo) * k / 120;
+    let v = p.expo * FULL * sc.env[i] * (1 + r + amp * Math.cos(sc.phi[i] + d0 + d)) / norm;
+    v = Math.min(FULL, Math.max(0, v));
+    k ? g.lineTo(X(d), Y(v)) : g.moveTo(X(d), Y(v));
+  }
+  g.stroke(); g.setLineDash([]);
+  g.fillStyle = css("--laser");
+  res.frames.forEach((f, k) => { g.beginPath(); g.arc(X(ds[k]), Y(f[i]), 3.5, 0, 2 * Math.PI); g.fill(); });
+}
+function showStep(k) {
+  if (!lastSweep) return;
+  $$("#b-tira canvas").forEach((cv, j) => { cv.style.outline = j === k ? `2px solid ${css("--laser")}` : "none"; });
+  updateScreen($$("#b-tira canvas")[k]);
+  updateMirror(lastSweep.sc, lastSweep.res.deltas[k]);
+}
+$$("#b-alg button").forEach((b) => b.addEventListener("click", () => {
+  S.alg = +b.dataset.alg;
+  $$("#b-alg button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  schedule();
+}));
+$("#b-error").addEventListener("input", (e) => { S.errPct = +e.target.value; schedule(); });
+
+// ------------------------------------------------------------------ 3D coupling
+function updateScreen(src) {
+  if (!screen || !src) return;
+  const g = screen.userData.canvas.getContext("2d");
+  g.drawImage(src, 0, 0, PHYS.W, PHYS.H);
+  screenTex.needsUpdate = true;
+}
+function updateMirror(sc, extraPhase = 0) {
+  if (!m1Pivot) return;
+  const gain = 400;              // tilt exaggeration
+  m1Pivot.rotation.set(S.p.tiltX * 1e-6 * gain, 0, S.p.tiltY * 1e-6 * gain);
+  // piston: displacement in nm (voltage plus the phase step), shown 0.04 mm per nm
+  const lam = lambdaNm(S.p);
+  const dNm = S.p.piston * PHYS.PIEZO_NM_PER_V + extraPhase * lam / (4 * Math.PI);
+  const vis = Math.max(-40, Math.min(40, dNm * 0.04));
+  m1Pivot.position.set(m1Rest.x, m1Rest.y + vis, m1Rest.z);
+}
+
+// ------------------------------------------------------------------ modes, tools, language
+function setModo(m, fromHash = false) {
+  if (!MODOS.includes(m)) m = "montaje";
+  S.modo = m;
+  $$(".tabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.modo === m));
+  $$("[data-panel]").forEach((p) => { p.hidden = p.dataset.panel !== m; });
+  if (!fromHash && location.hash !== "#" + m && !S.kiosco) history.replaceState(null, "", "#" + m);
+  if (m !== "haz") play(false);
+  if (screen) screen.visible = m === "franjas" || m === "barrido";
+  $("#b-exag").hidden = !(m === "franjas" || m === "barrido");
+  if (m !== "barrido" && m1Pivot) updateMirror(escena(S.p));
+  if (!DATA) return;
+  styleComponents(); styleBeam();
+  if (m === "haz") renderTour();
+  if (m === "franjas" || m === "barrido") schedule();
+  modeView();
+}
+$$(".tabs button").forEach((b) => b.addEventListener("click", () => setModo(b.dataset.modo)));
+addEventListener("hashchange", () => {
+  const h = location.hash.slice(1);
+  if (MODOS.includes(h)) setModo(h, true);
+});
+
+function toggle(id, key, after) {
+  const b = $(id);
+  b.addEventListener("click", () => {
+    S[key] = !S[key];
+    b.setAttribute("aria-pressed", S[key]);
+    after && after();
+  });
+}
+toggle("#t-etiquetas", "etiquetas", styleComponents);
+toggle("#t-rayosx", "rayosx", styleComponents);
+toggle("#t-explosion", "explosion", styleBeam);
+toggle("#t-movimiento", "movimiento");
+$("#t-movimiento").setAttribute("aria-pressed", S.movimiento);
+$("#t-reiniciar").addEventListener("click", () => {
+  S.sel = null; S.explosion = false; $("#t-explosion").setAttribute("aria-pressed", "false");
+  renderFicha(); renderList(); styleComponents(); styleBeam(); startView();
+});
+$("#t-idioma").addEventListener("click", () => { S.lang = S.lang === "es" ? "en" : "es"; store.set("lang", S.lang); applyLang(); });
+
+function applyLang() {
+  document.documentElement.lang = S.lang;
+  $$("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $$(".tabs button").forEach((b) => { b.textContent = t("modos." + b.dataset.modo); });
+  $("#h-ant").setAttribute("aria-label", t("anterior"));
+  $("#h-sig").setAttribute("aria-label", t("siguiente"));
+  if (!DATA) return;
+  renderFicha(); renderList(); renderTour(); renderParams(); renderPresets(); renderFuentes(); schedule();
+}
+
+function renderFuentes() {
+  $("#fuentes-t").innerHTML = FUENTES.map((f) => `<tr><td>${f.v}</td>
+    <td><span class="chip k-${f.kind}">${KIND_LABEL[S.lang][f.kind]}</span></td><td>${f[S.lang]}</td></tr>`).join("");
+}
+$$("[data-abre-fuentes]").forEach((b) => b.addEventListener("click", () => { $("#fuentes").hidden = false; $("#fuentes-x").focus(); }));
+$("#fuentes-x").addEventListener("click", () => { $("#fuentes").hidden = true; });
+$("#fuentes").addEventListener("click", (e) => { if (e.target.id === "fuentes") $("#fuentes").hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("#fuentes").hidden = true; });
+
+let pending = false;
+function schedule() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    if (S.modo === "franjas") renderFranjas();
+    else if (S.modo === "barrido") renderBarrido();
+  });
+}
+
+function applyAll() {
+  tagOpticsMaterials();
+  applyLang();
+  const pre = query.get("preset");
+  if (pre && PRESETS[pre]) applyPreset(pre);
+  const sel = query.get("select");
+  if (sel && COMP[sel]) select(sel, false);
+  const h = location.hash.slice(1);
+  setModo(query.get("modo") || (MODOS.includes(h) ? h : "montaje"), true);
+  if (S.kiosco) startKiosk();
+}
+
+// ------------------------------------------------------------------ exhibit (kiosk) mode
+let idle = null;
+function startKiosk() {
+  $(".tools").hidden = true;
+  const restart = () => { setModo("haz"); goStage(0); play(true); };
+  const arm = () => { clearTimeout(idle); idle = setTimeout(restart, 90000); };
+  ["pointerdown", "keydown", "wheel"].forEach((ev) => addEventListener(ev, arm, { passive: true }));
+  restart();
+}
+
+// ------------------------------------------------------------------ loop
+function resize() {
+  const r = vista.getBoundingClientRect();
+  const w = Math.max(1, r.width), h = Math.max(1, r.height);
+  renderer.setSize(w, h, false);
+  renderer.domElement.style.width = w + "px";
+  renderer.domElement.style.height = h + "px";
+  composer.setSize(w, h);
+  labelRenderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(() => { resize(); if (S.modo === "franjas" || S.modo === "barrido") schedule(); }).observe(vista);
+resize();
+
+const clock = new THREE.Clock();
+let beamTime = 0, stepClock = 0;
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (S.movimiento) beamTime += dt;
+  for (const m of BEAM) m.material.uniforms.uTime.value = beamTime;
+  if (fly) {
+    const k = Math.min(1, (performance.now() - fly.s) / fly.d), e = ease(k);
+    camera.position.lerpVectors(fly.p0, fly.p1, e);
+    controls.target.lerpVectors(fly.t0, fly.t1, e);
+    if (k >= 1) fly = null;
+  }
+  const goal = S.explosion ? 1 : 0;
+  if (Math.abs(spread - goal) > 1e-3) {
+    spread += (goal - spread) * (S.movimiento ? Math.min(1, dt * 5) : 1);
+    applySpread(spread);
+  }
+  if (S.modo === "barrido" && S.movimiento && lastSweep) {
+    stepClock += dt;
+    if (stepClock > 0.9) { stepClock = 0; S.paso = (S.paso + 1) % lastSweep.res.frames.length; showStep(S.paso); }
+  }
+  controls.update();
+  composer.render();
+  labelRenderer.render(scene, camera);
+}
+frame();
+applyLang();
+load();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,561 @@
+{
+ "version": "2026-11-25",
+ "eje_optico_z_mm": 143.5,
+ "mesa": {
+  "modelo": "Newport INT2-56-6-N",
+  "largo_mm": 1829,
+  "ancho_mm": 1500,
+  "espesor_mm": 152,
+  "paso_agujeros_mm": 25.4,
+  "borde_agujeros_mm": 25.4,
+  "diametro_agujero_mm": 6.35
+ },
+ "componentes": [
+  {
+   "id": "LASER",
+   "nombre": "Láser He-Ne verde 543,5 nm (Newport N-LGP-193)",
+   "inventario": [],
+   "pieza": "laser_hene",
+   "montura": [],
+   "centro_mm": [
+    150.0,
+    950.0,
+    260.0
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "A",
+   "nombre": "Acoplador de entrada a la fibra",
+   "inventario": [],
+   "pieza": "F110APC-633",
+   "montura": [
+    "KAD11F",
+    "KS1"
+   ],
+   "centro_mm": [
+    150.0,
+    600.0,
+    260.0
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "C",
+   "nombre": "Colimador de salida de la fibra",
+   "inventario": [],
+   "pieza": "F110APC-633",
+   "montura": [
+    "KAD11F",
+    "KS1"
+   ],
+   "centro_mm": [
+    265.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "FIBRA",
+   "nombre": "Fibra monomodo P3-460B-FC-2 (2 m, enrollada sobre la mesa)",
+   "inventario": [],
+   "pieza": "fibra",
+   "montura": [],
+   "centro_mm": null,
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "L1",
+   "nombre": "Lente del relevo L1 (f = 40 mm)",
+   "inventario": [],
+   "pieza": "LA1422-A",
+   "montura": [
+    "LMR1_M"
+   ],
+   "centro_mm": [
+    320.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "L2",
+   "nombre": "Lente del relevo L2 (f = 40 mm)",
+   "inventario": [],
+   "pieza": "LA1422-A",
+   "montura": [
+    "LMR1_M"
+   ],
+   "centro_mm": [
+    400.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "I1",
+   "nombre": "Iris del expansor I1",
+   "inventario": [],
+   "pieza": "ID25",
+   "montura": [],
+   "centro_mm": [
+    440.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "L3",
+   "nombre": "Lente colimadora L3 (f = 1000 mm)",
+   "inventario": [],
+   "pieza": "LA1779-A",
+   "montura": [
+    "LMR2_M"
+   ],
+   "centro_mm": [
+    1440.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "nominal",
+   "fuente": ""
+  },
+  {
+   "id": "D",
+   "nombre": "Divisor de haz de cubo 50 mm (Edmund 49-004)",
+   "inventario": [],
+   "pieza": "cubo_50",
+   "montura": [
+    "KM200PM_M"
+   ],
+   "centro_mm": [
+    1560.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "F1",
+   "nombre": "Filtro ND 0,2 (NE2R02A) en el brazo de referencia",
+   "inventario": [],
+   "pieza": "NE2R02A",
+   "montura": [],
+   "centro_mm": [
+    1560.0,
+    690.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "M1",
+   "nombre": "Espejo de referencia M1 sobre Polaris y platina flexural (pistón)",
+   "inventario": [],
+   "pieza": "PF20-03-P01",
+   "montura": [
+    "POLARIS-K2S2P"
+   ],
+   "centro_mm": [
+    1560.0,
+    800.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "M3",
+   "nombre": "Espejo elíptico M3 a 45° (dobla el haz hacia la platina)",
+   "inventario": [],
+   "pieza": "BBE2-E02",
+   "montura": [
+    "KCB2EC_M"
+   ],
+   "centro_mm": [
+    1690.0,
+    600.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "P",
+   "nombre": "Platina de referencia (WW12012) sobre platina de inclinación Edmund",
+   "inventario": [],
+   "pieza": "WW12012",
+   "montura": [],
+   "centro_mm": [
+    1690.0,
+    600.0,
+    60.0
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "B",
+   "nombre": "Bloque patrón de 10,5 mm adherido a la platina",
+   "inventario": [],
+   "pieza": "bloque_10_5",
+   "montura": [],
+   "centro_mm": [
+    1690.0,
+    600.0,
+    76.5
+   ],
+   "confianza": "nominal",
+   "fuente": ""
+  },
+  {
+   "id": "L4",
+   "nombre": "Lente de salida L4 (f = 500 mm)",
+   "inventario": [],
+   "pieza": "LA1380-A",
+   "montura": [
+    "LMR2_M"
+   ],
+   "centro_mm": [
+    1560.0,
+    510.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "M2",
+   "nombre": "Espejo de plegado de salida M2",
+   "inventario": [],
+   "pieza": "PF20-03-P01",
+   "montura": [
+    "KS2"
+   ],
+   "centro_mm": [
+    1560.0,
+    210.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "I2",
+   "nombre": "Iris del reductor I2 (foco común de L4 y L5)",
+   "inventario": [],
+   "pieza": "ID25",
+   "montura": [],
+   "centro_mm": [
+    1360.0,
+    210.0,
+    143.5
+   ],
+   "confianza": "nominal",
+   "fuente": ""
+  },
+  {
+   "id": "L5",
+   "nombre": "Doblete acromático L5 (f = 100 mm)",
+   "inventario": [],
+   "pieza": "AC508-100-A",
+   "montura": [
+    "LMR2_M"
+   ],
+   "centro_mm": [
+    1260.0,
+    210.0,
+    143.5
+   ],
+   "confianza": "nominal",
+   "fuente": ""
+  },
+  {
+   "id": "F2",
+   "nombre": "Filtro ND 0,4 (NE2R04A) delante de la cámara",
+   "inventario": [],
+   "pieza": "NE2R04A",
+   "montura": [],
+   "centro_mm": [
+    1210.0,
+    210.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "CAM",
+   "nombre": "Cámara CMOS Thorlabs CS505MU (sin objetivo)",
+   "inventario": [],
+   "pieza": "CS505MU",
+   "montura": [],
+   "centro_mm": [
+    1165.0,
+    210.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  },
+  {
+   "id": "PZT",
+   "nombre": "Controlador de piezoeléctricos Thorlabs MDT693B",
+   "inventario": [],
+   "pieza": "caja_mdt693b",
+   "montura": [],
+   "centro_mm": [
+    1550.0,
+    1250.0,
+    143.5
+   ],
+   "confianza": "aproximado",
+   "fuente": ""
+  }
+ ],
+ "haz": [
+  {
+   "de": "LASER",
+   "a": "A",
+   "p0": [
+    150.0,
+    950.0,
+    260.0
+   ],
+   "p1": [
+    150.0,
+    600.0,
+    260.0
+   ],
+   "diametro_mm": 0.86,
+   "largo_mm": 350.0
+  },
+  {
+   "de": "C",
+   "a": "L1",
+   "p0": [
+    265.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    320.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 2.0,
+   "largo_mm": 55.0
+  },
+  {
+   "de": "L1",
+   "a": "L2",
+   "p0": [
+    320.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    400.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 2.0,
+   "foco_intermedio": true,
+   "largo_mm": 80.0
+  },
+  {
+   "de": "L2",
+   "a": "I1",
+   "p0": [
+    400.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    440.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 2.0,
+   "converge": true,
+   "largo_mm": 40.0
+  },
+  {
+   "de": "I1",
+   "a": "L3",
+   "p0": [
+    440.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1440.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "diverge": true,
+   "largo_mm": 1000.0
+  },
+  {
+   "de": "L3",
+   "a": "D",
+   "p0": [
+    1440.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1560.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "largo_mm": 120.0
+  },
+  {
+   "de": "D",
+   "a": "M1",
+   "p0": [
+    1560.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1560.0,
+    800.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "largo_mm": 200.0
+  },
+  {
+   "de": "D",
+   "a": "M3",
+   "p0": [
+    1560.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1690.0,
+    600.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "largo_mm": 130.0
+  },
+  {
+   "de": "M3",
+   "a": "P",
+   "p0": [
+    1690.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1690.0,
+    600.0,
+    60.0
+   ],
+   "diametro_mm": 50.0,
+   "largo_mm": 83.5
+  },
+  {
+   "de": "D",
+   "a": "L4",
+   "p0": [
+    1560.0,
+    600.0,
+    143.5
+   ],
+   "p1": [
+    1560.0,
+    510.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "largo_mm": 90.0
+  },
+  {
+   "de": "L4",
+   "a": "M2",
+   "p0": [
+    1560.0,
+    510.0,
+    143.5
+   ],
+   "p1": [
+    1560.0,
+    210.0,
+    143.5
+   ],
+   "diametro_mm": 50.0,
+   "converge": true,
+   "largo_mm": 300.0
+  },
+  {
+   "de": "M2",
+   "a": "I2",
+   "p0": [
+    1560.0,
+    210.0,
+    143.5
+   ],
+   "p1": [
+    1360.0,
+    210.0,
+    143.5
+   ],
+   "diametro_mm": 20.0,
+   "converge": true,
+   "largo_mm": 200.0
+  },
+  {
+   "de": "I2",
+   "a": "L5",
+   "p0": [
+    1360.0,
+    210.0,
+    143.5
+   ],
+   "p1": [
+    1260.0,
+    210.0,
+    143.5
+   ],
+   "diametro_mm": 10.0,
+   "diverge": true,
+   "largo_mm": 100.0
+  },
+  {
+   "de": "L5",
+   "a": "CAM",
+   "p0": [
+    1260.0,
+    210.0,
+    143.5
+   ],
+   "p1": [
+    1165.0,
+    210.0,
+    143.5
+   ],
+   "diametro_mm": 10.0,
+   "largo_mm": 95.0
+  }
+ ]
+}
