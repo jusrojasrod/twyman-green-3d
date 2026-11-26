@@ -313,7 +313,7 @@
    "id": "PZT",
    "nombre": "Controlador de piezoeléctricos Thorlabs MDT693B",
    "inventario": [],
-   "pieza": "caja_mdt693b",
+   "pieza": "MDT693B",
    "montura": [],
    "centro_mm": [
     1550.0,
