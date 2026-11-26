@@ -1,5 +1,5 @@
 {
- "version": "2026-11-25",
+ "version": "2026-11-26",
  "eje_optico_z_mm": 143.5,
  "mesa": {
   "modelo": "Newport INT2-56-6-N",
@@ -133,12 +133,10 @@
   },
   {
    "id": "D",
-   "nombre": "Divisor de haz de cubo 50 mm (Edmund 49-004)",
+   "nombre": "Divisor de haz de cubo 50 mm (Edmund 49-004) sobre plataforma cinemática Edmund 58-869",
    "inventario": [],
    "pieza": "cubo_50",
-   "montura": [
-    "KM200PM_M"
-   ],
+   "montura": [],
    "centro_mm": [
     1560.0,
     600.0,
@@ -183,7 +181,7 @@
    "inventario": [],
    "pieza": "BBE2-E02",
    "montura": [
-    "KCB2EC_M"
+    "H45E2"
    ],
    "centro_mm": [
     1690.0,
